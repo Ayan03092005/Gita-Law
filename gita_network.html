@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gita 182 Laws — Philosophical Network</title>
+
+<!-- vis-network for graph rendering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+<link  href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css" rel="stylesheet">
+
+<style>
+/* ─── Global ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0d1117;
+  --surface: #161b22;
+  --border:  #30363d;
+  --text:    #e6edf3;
+  --muted:   #8b949e;
+  --accent:  #58a6ff;
+
+  /* Domain colours */
+  --metaphysical:  #a78bfa;
+  --spiritual:     #fb923c;
+  --ethical:       #34d399;
+  --psychological: #f87171;
+  --social:        #38bdf8;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── Header ─────────────────────────────────────────────────── */
+header {
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+header h1 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+header h1 span { color: var(--accent); }
+
+/* ─── Main layout ─────────────────────────────────────────────── */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Left panel ─────────────────────────────────────────────── */
+.panel {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-section h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+/* Threshold slider */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+input[type=range] {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 4px;
+  cursor: pointer;
+}
+
+.slider-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 38px;
+  text-align: right;
+}
+
+/* Domain filters */
+.domain-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.domain-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background .15s;
+}
+
+.domain-chip:hover { background: rgba(255,255,255,.05); }
+
+.domain-chip input[type=checkbox] { cursor: pointer; accent-color: currentColor; }
+
+.domain-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.domain-label { flex: 1; }
+
+.domain-count {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Layout buttons */
+.btn-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+button {
+  background: #21262d;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background .15s, border-color .15s;
+}
+
+button:hover { background: #30363d; border-color: var(--accent); }
+button.active { background: #1f3a5f; border-color: var(--accent); color: var(--accent); }
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat-card {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.stat-card .val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.stat-card .lbl {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Node info panel */
+.node-info {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.node-info h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.info-placeholder {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.info-block { margin-bottom: 10px; }
+.info-block .info-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.info-block .info-val {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  margin: 2px 2px 0 0;
+}
+
+.verse-entry {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.verse-id {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 10px;
+  margin-bottom: 3px;
+}
+
+/* ─── Graph canvas ─────────────────────────────────────────────── */
+#graph-canvas {
+  flex: 1;
+  background: #0a0e15;
+  position: relative;
+}
+
+#network { width: 100%; height: 100%; }
+
+/* Loading overlay */
+#loading {
+  position: absolute;
+  inset: 0;
+  background: #0a0e15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 10;
+}
+
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#loading p { color: var(--muted); font-size: 13px; }
+
+/* Legend strip */
+.legend {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  background: rgba(22,27,34,.9);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  backdrop-filter: blur(6px);
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Error banner */
+#error-banner {
+  display: none;
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #3d1f1f;
+  border: 1px solid #f87171;
+  color: #f87171;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 20;
+  max-width: 500px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕉 Gita 182 Laws — <span>Philosophical Network</span></h1>
+  <span style="color:var(--muted); font-size:12px; flex:1">
+    Load <code style="background:#21262d;padding:2px 5px;border-radius:4px">gita_embeddings.json</code> (output of <code style="background:#21262d;padding:2px 5px;border-radius:4px">generate_embeddings.py</code>)
+  </span>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+    <input type="file" id="file-input" accept=".json" style="display:none">
+    <button onclick="document.getElementById('file-input').click()" style="background:#1f3a5f;border-color:var(--accent);color:var(--accent)">
+      📂 Load Embeddings JSON
+    </button>
+  </label>
+</header>
+
+<div class="main">
+
+  <!-- ── Left panel ─────────────────────────────────────────── -->
+  <aside class="panel">
+
+    <div class="panel-section">
+      <h2>Similarity Threshold</h2>
+      <div class="slider-row">
+        <input type="range" id="threshold" min="0.50" max="0.99" step="0.01" value="0.72">
+        <span class="slider-val" id="threshold-val">0.72</span>
+      </div>
+      <div style="margin-top:6px; color:var(--muted); font-size:11px">
+        Only draw edges where cosine similarity ≥ threshold
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h2>Domain Filter</h2>
+      <div class="domain-filters" id="domain-filters"></div>
+    </div>
+
+    <div class="panel-section">
+      <h2>Layout</h2>
+      <div class="btn-group">
+        <button id="btn-force"   class="active" onclick="setLayout('force')">Force</button>
+        <button id="btn-cluster" onclick="setLayout('cluster')">Cluster</button>
+        <button id="btn-random"  onclick="setLayout('random')">Random</button>
+      </div>
+      <div style="margin-top:8px" class="btn-group">
+        <button onclick="network && network.fit()">Fit View</button>
+        <button onclick="stabilise()">Stabilise</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h2>Network Statistics</h2>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="val" id="s-nodes">—</div><div class="lbl">Nodes</div></div>
+        <div class="stat-card"><div class="val" id="s-edges">—</div><div class="lbl">Edges</div></div>
+        <div class="stat-card"><div class="val" id="s-density">—</div><div class="lbl">Density</div></div>
+        <div class="stat-card"><div class="val" id="s-avg-deg">—</div><div class="lbl">Avg Degree</div></div>
+        <div class="stat-card"><div class="val" id="s-avg-clust">—</div><div class="lbl">Avg Clustering</div></div>
+        <div class="stat-card"><div class="val" id="s-components">—</div><div class="lbl">Components</div></div>
+        <div class="stat-card"><div class="val" id="s-modularity">—</div><div class="lbl">Modularity</div></div>
+        <div class="stat-card"><div class="val" id="s-bridges">—</div><div class="lbl">Bridge Nodes</div></div>
+      </div>
+    </div>
+
+    <div class="node-info" id="node-info">
+      <h2>Selected Node</h2>
+      <p class="info-placeholder">Click a node to inspect the law</p>
+    </div>
+
+  </aside>
+
+  <!-- ── Graph canvas ───────────────────────────────────────── -->
+  <div id="graph-canvas">
+    <div id="loading">
+      <div class="spinner"></div>
+      <p id="loading-msg">Load <strong>gita_embeddings.json</strong> to begin</p>
+    </div>
+    <div id="error-banner"></div>
+    <div id="network"></div>
+
+    <div class="legend">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Domain</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--metaphysical)"></div> Metaphysical</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--spiritual)"></div> Spiritual</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--ethical)"></div> Ethical</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--psychological)"></div> Psychological</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--social)"></div> Social</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const DOMAIN_COLORS = {
+  Metaphysical:  '#a78bfa',
+  Spiritual:     '#fb923c',
+  Ethical:       '#34d399',
+  Psychological: '#f87171',
+  Social:        '#38bdf8',
+};
+
+const DOMAIN_EMOJIS = {
+  Metaphysical: '🔮', Spiritual: '🕉', Ethical: '⚖️',
+  Psychological: '🧠', Social: '🤝',
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allLaws = [];
+let simMatrix = [];          // 182×182 cosine similarities
+let network = null;
+let currentLayout = 'force';
+let activeDomains = new Set(Object.keys(DOMAIN_COLORS));
+
+// ── File loader ────────────────────────────────────────────────────────────
+// ── Auto-Loader ────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  setLoading('Fetching network data...');
+  try {
+    // This looks for the file in the same directory as your index.html
+    const response = await fetch('gita_embeddings.json'); 
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    allLaws = await response.json();
+    
+    if (!Array.isArray(allLaws) || !allLaws[0]?.embedding) {
+      throw new Error("JSON format invalid. Expected an array with embeddings.");
+    }
+
+    setLoading(`Computing similarity matrix...`);
+    
+    // Slight timeout allows the UI to render the loading text before locking up with math
+    setTimeout(() => {
+      computeSimilarityMatrix();
+      buildDomainFilters();
+      renderGraph();
+      document.getElementById('loading').style.display = 'none';
+    }, 50);
+
+  } catch (err) {
+    showError("Failed to load embeddings: " + err.message);
+  }
+});
+
+// ── Cosine similarity (embeddings already L2-normed → dot product) ─────────
+function dot(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+}
+
+function computeSimilarityMatrix() {
+  const n = allLaws.length;
+  simMatrix = Array.from({length: n}, () => new Float32Array(n));
+  for (let i = 0; i < n; i++) {
+    simMatrix[i][i] = 1;
+    for (let j = i + 1; j < n; j++) {
+      const s = Math.min(1, Math.max(-1, dot(allLaws[i].embedding, allLaws[j].embedding)));
+      simMatrix[i][j] = s;
+      simMatrix[j][i] = s;
+    }
+  }
+}
+
+// ── Domain filter UI ───────────────────────────────────────────────────────
+function buildDomainFilters() {
+  const counts = {};
+  allLaws.forEach(l => { counts[l.conceptual_domain] = (counts[l.conceptual_domain] || 0) + 1; });
+
+  const container = document.getElementById('domain-filters');
+  container.innerHTML = '';
+
+  Object.entries(DOMAIN_COLORS).forEach(([domain, color]) => {
+    const label = document.createElement('label');
+    label.className = 'domain-chip';
+    label.innerHTML = `
+      <input type="checkbox" checked data-domain="${domain}">
+      <div class="domain-dot" style="background:${color}"></div>
+      <span class="domain-label">${domain}</span>
+      <span class="domain-count">${counts[domain] || 0}</span>`;
+    label.querySelector('input').addEventListener('change', e => {
+      e.target.checked ? activeDomains.add(domain) : activeDomains.delete(domain);
+      renderGraph();
+    });
+    container.appendChild(label);
+  });
+}
+
+// ── Graph rendering ────────────────────────────────────────────────────────
+function renderGraph() {
+  const threshold = parseFloat(document.getElementById('threshold').value);
+  const filteredLaws = allLaws.filter(l => activeDomains.has(l.conceptual_domain));
+  const indexMap = new Map(filteredLaws.map((l, i) => [l.law_id, i]));
+
+  // Build original indices for matrix lookup
+  const origIdx = filteredLaws.map(l => allLaws.findIndex(a => a.law_id === l.law_id));
+
+  // Compute degree for node sizing
+  const degrees = new Array(filteredLaws.length).fill(0);
+  const edgeList = [];
+
+  for (let i = 0; i < filteredLaws.length; i++) {
+    for (let j = i + 1; j < filteredLaws.length; j++) {
+      const sim = simMatrix[origIdx[i]][origIdx[j]];
+      if (sim >= threshold) {
+        degrees[i]++;
+        degrees[j]++;
+        edgeList.push({ from: i, to: j, weight: sim });
+      }
+    }
+  }
+
+  // Compute statistics
+  const stats = computeStats(filteredLaws, edgeList, degrees);
+  updateStatsUI(stats, filteredLaws.length, edgeList.length);
+
+  // Vis.js nodes
+  const maxDeg = Math.max(...degrees, 1);
+  const visNodes = filteredLaws.map((law, i) => {
+    const color = DOMAIN_COLORS[law.conceptual_domain] || '#58a6ff';
+    const size = 8 + (degrees[i] / maxDeg) * 20;
+    const isBridge = stats.bridgeSet.has(i);
+    return {
+      id: i,
+      label: law.law_id,
+      title: `${law.law_name}\n${law.conceptual_domain}`,
+      color: {
+        background: color,
+        border: isBridge ? '#ffffff' : color,
+        highlight: { background: '#ffffff', border: color },
+      },
+      borderWidth: isBridge ? 2.5 : 1,
+      size,
+      font: { size: 9, color: '#e6edf3', strokeWidth: 2, strokeColor: '#0d1117' },
+    };
+  });
+
+  // Vis.js edges
+  const visEdges = edgeList.map((e, idx) => {
+    const w = (e.weight - threshold) / (1 - threshold);
+    return {
+      id: idx,
+      from: e.from,
+      to: e.to,
+      value: e.weight,
+      color: { color: `rgba(88,166,255,${0.08 + w * 0.35})`, highlight: '#58a6ff' },
+      width: 0.5 + w * 2,
+      smooth: { type: 'continuous' },
+      title: `Similarity: ${e.weight.toFixed(3)}`,
+    };
+  });
+
+  const options = buildVisOptions(currentLayout);
+
+  if (network) network.destroy();
+  network = new vis.Network(
+    document.getElementById('network'),
+    { nodes: new vis.DataSet(visNodes), edges: new vis.DataSet(visEdges) },
+    options,
+  );
+
+  // Node click → detail panel
+  network.on('click', params => {
+    if (params.nodes.length > 0) showNodeInfo(filteredLaws[params.nodes[0]], degrees[params.nodes[0]]);
+    else clearNodeInfo();
+  });
+}
+
+// ── Vis.js options per layout ──────────────────────────────────────────────
+function buildVisOptions(layout) {
+  const base = {
+    interaction: { hover: true, tooltipDelay: 200, navigationButtons: false, keyboard: true },
+    edges: { smooth: { type: 'continuous' } },
+    nodes: { shape: 'dot' },
+  };
+
+  if (layout === 'force') {
+    return {
+      ...base,
+      physics: {
+        stabilization: { iterations: 300 },
+        barnesHut: { gravitationalConstant: -4000, centralGravity: 0.2, springLength: 80, damping: 0.12 },
+      },
+    };
+  }
+  if (layout === 'cluster') {
+    return {
+      ...base,
+      layout: { improvedLayout: true },
+      physics: {
+        stabilization: { iterations: 500 },
+        forceAtlas2Based: { gravitationalConstant: -50, centralGravity: 0.01, springLength: 60, damping: 0.5 },
+        solver: 'forceAtlas2Based',
+      },
+    };
+  }
+  // random
+  return { ...base, physics: false };
+}
+
+// ── Graph statistics ───────────────────────────────────────────────────────
+function computeStats(laws, edges, degrees) {
+  const n = laws.length;
+  const E = edges.length;
+
+  // Density
+  const maxEdges = n * (n - 1) / 2;
+  const density = maxEdges > 0 ? E / maxEdges : 0;
+
+  // Average degree
+  const avgDeg = n > 0 ? (2 * E / n) : 0;
+
+  // Adjacency for clustering + components
+  const adj = Array.from({length: n}, () => new Set());
+  edges.forEach(e => { adj[e.from].add(e.to); adj[e.to].add(e.from); });
+
+  // Clustering coefficient per node
+  let totalCC = 0;
+  for (let i = 0; i < n; i++) {
+    const nbrs = [...adj[i]];
+    const k = nbrs.length;
+    if (k < 2) continue;
+    let triangles = 0;
+    for (let a = 0; a < nbrs.length; a++)
+      for (let b = a + 1; b < nbrs.length; b++)
+        if (adj[nbrs[a]].has(nbrs[b])) triangles++;
+    totalCC += (2 * triangles) / (k * (k - 1));
+  }
+  const avgCC = n > 0 ? totalCC / n : 0;
+
+  // Connected components (BFS)
+  const visited = new Uint8Array(n);
+  let components = 0;
+  for (let start = 0; start < n; start++) {
+    if (visited[start]) continue;
+    components++;
+    const queue = [start];
+    visited[start] = 1;
+    while (queue.length) {
+      const u = queue.shift();
+      adj[u].forEach(v => { if (!visited[v]) { visited[v] = 1; queue.push(v); } });
+    }
+  }
+
+  // Modularity (Louvain-approximation: domain-based partition)
+  const m = E || 1;
+  let modularity = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (laws[i].conceptual_domain !== laws[j].conceptual_domain) continue;
+      const aij = adj[i].has(j) ? 1 : 0;
+      modularity += aij - (degrees[i] * degrees[j]) / (2 * m);
+    }
+  }
+  modularity = (m > 0) ? modularity / (2 * m) : 0;
+
+  // Bridge nodes = top 10% by degree (conceptual hubs / bridges)
+  const threshold = degrees.slice().sort((a,b)=>b-a)[Math.floor(n * 0.10)] || 0;
+  const bridgeSet = new Set(degrees.map((d,i) => d >= threshold && d > 0 ? i : -1).filter(i => i >= 0));
+
+  return { density, avgDeg, avgCC, components, modularity, bridgeSet };
+}
+
+function updateStatsUI(stats, n, E) {
+  document.getElementById('s-nodes').textContent    = n;
+  document.getElementById('s-edges').textContent    = E;
+  document.getElementById('s-density').textContent  = stats.density.toFixed(4);
+  document.getElementById('s-avg-deg').textContent  = stats.avgDeg.toFixed(2);
+  document.getElementById('s-avg-clust').textContent= stats.avgCC.toFixed(3);
+  document.getElementById('s-components').textContent = stats.components;
+  document.getElementById('s-modularity').textContent = stats.modularity.toFixed(3);
+  document.getElementById('s-bridges').textContent  = stats.bridgeSet.size;
+}
+
+// ── Node info panel ────────────────────────────────────────────────────────
+function showNodeInfo(law, degree) {
+  const color = DOMAIN_COLORS[law.conceptual_domain] || '#58a6ff';
+  const emoji = DOMAIN_EMOJIS[law.conceptual_domain] || '📖';
+
+  const versesHTML = (law.source_verses || []).map(v => `
+    <div class="verse-entry">
+      <div class="verse-id">📜 ${v.verse_id}</div>
+      ${v.text}
+    </div>`).join('');
+
+  const themesHTML = (law.philosophical_themes || []).map(t =>
+    `<span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${t}</span>`
+  ).join('');
+
+  document.getElementById('node-info').innerHTML = `
+    <h2>Selected Node</h2>
+
+    <div class="info-block">
+      <div class="info-label">Law ID</div>
+      <div class="info-val" style="font-weight:700;color:${color}">${law.law_id}</div>
+    </div>
+
+    <div class="info-block">
+      <div class="info-label">Name</div>
+      <div class="info-val">${law.law_name}</div>
+    </div>
+
+    <div class="info-block">
+      <div class="info-label">Domain</div>
+      <div class="info-val">${emoji} ${law.conceptual_domain}</div>
+    </div>
+
+    <div class="info-block">
+      <div class="info-label">Connections at current threshold</div>
+      <div class="info-val" style="color:var(--accent);font-weight:600">${degree}</div>
+    </div>
+
+    ${themesHTML ? `<div class="info-block">
+      <div class="info-label">Philosophical Themes</div>
+      <div class="info-val">${themesHTML}</div>
+    </div>` : ''}
+
+    ${law.condition ? `<div class="info-block">
+      <div class="info-label">Condition</div>
+      <div class="info-val">${law.condition}</div>
+    </div>` : ''}
+
+    ${law.relation ? `<div class="info-block">
+      <div class="info-label">Relation</div>
+      <div class="info-val">${law.relation}</div>
+    </div>` : ''}
+
+    ${law.effect ? `<div class="info-block">
+      <div class="info-label">Effect</div>
+      <div class="info-val">${law.effect}</div>
+    </div>` : ''}
+
+    ${law.keywords?.length ? `<div class="info-block">
+      <div class="info-label">Keywords</div>
+      <div class="info-val">${law.keywords.join(', ')}</div>
+    </div>` : ''}
+
+    ${versesHTML ? `<div class="info-block">
+      <div class="info-label">Source Verses</div>
+      ${versesHTML}
+    </div>` : ''}
+  `;
+}
+
+function clearNodeInfo() {
+  document.getElementById('node-info').innerHTML = `
+    <h2>Selected Node</h2>
+    <p class="info-placeholder">Click a node to inspect the law</p>`;
+}
+
+// ── Controls ───────────────────────────────────────────────────────────────
+const thresholdInput = document.getElementById('threshold');
+const thresholdVal   = document.getElementById('threshold-val');
+
+thresholdInput.addEventListener('input', () => {
+  thresholdVal.textContent = parseFloat(thresholdInput.value).toFixed(2);
+});
+
+thresholdInput.addEventListener('change', () => {
+  if (allLaws.length) renderGraph();
+});
+
+function setLayout(layout) {
+  currentLayout = layout;
+  ['force','cluster','random'].forEach(l => {
+    document.getElementById(`btn-${l}`).classList.toggle('active', l === layout);
+  });
+  if (allLaws.length) renderGraph();
+}
+
+function stabilise() {
+  if (network) { network.stopSimulation(); network.stabilize(500); }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function setLoading(msg) {
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('loading-msg').innerHTML = msg;
+}
+
+function showError(msg) {
+  const banner = document.getElementById('error-banner');
+  banner.textContent = '⚠️ ' + msg;
+  banner.style.display = 'block';
+  document.getElementById('loading').style.display = 'none';
+  setTimeout(() => { banner.style.display = 'none'; }, 6000);
+}
+</script>
+</body>
+</html>
